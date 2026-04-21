@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USS Maths Game: Personalized</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #e0f7fa; padding: 20px; text-align: center; color: #333; }
+    .container { max-width: 650px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); padding: 25px; }
+    
+    h1 { color: #00796b; margin-bottom: 5px; }
+    .subtitle { color: #555; font-size: 0.9em; margin-bottom: 25px; }
+
+    /* Name Input Style */
+    .name-input { padding: 15px; font-size: 18px; width: 80%; margin-bottom: 20px; border: 2px solid #009688; border-radius: 8px; text-align: center; outline: none; }
+    .name-input:focus { box-shadow: 0 0 5px rgba(0,150,136,0.5); }
+
+    /* Menu Buttons */
+    .level-btn { border: none; padding: 18px; width: 100%; margin: 8px 0; font-size: 18px; font-weight: bold; border-radius: 10px; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.2); position: relative; }
+    
+    .level-btn.unlocked { background-color: #009688; color: white; }
+    .level-btn.unlocked:hover { background-color: #00796b; transform: translateY(-2px); }
+    
+    .level-btn.locked { background-color: #cfd8dc; color: #78909c; cursor: not-allowed; }
+    
+    .lock-icon { position: absolute; right: 20px; font-size: 1.2em; }
+
+    /* Quiz Buttons */
+    .option-btn { background-color: white; border: 2px solid #e0e0e0; padding: 15px; width: 100%; margin: 8px 0; font-size: 16px; border-radius: 10px; cursor: pointer; text-align: left; transition: 0.2s; }
+    .option-btn:hover { background-color: #f1f1f1; border-color: #b2dfdb; }
+
+    .nav-btn { background-color: #ff9800; color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; display: none; margin-top: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    
+    /* Pages Logic */
+    #menu-page, #quiz-page, #result-page { display: none; }
+    #menu-page.active, #quiz-page.active, #result-page.active { display: block; animation: fadeIn 0.4s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Feedback */
+    .correct { background-color: #c8e6c9 !important; border-color: #2e7d32 !important; color: #1b5e20; }
+    .wrong { background-color: #ffcdd2 !important; border-color: #c62828 !important; color: #b71c1c; }
+    
+    #feedback { font-weight: bold; margin-top: 15px; font-size: 1.1em; }
+    .solution-box { background-color: #e3f2fd; border-left: 5px solid #2196f3; padding: 15px; margin-top: 15px; text-align: left; border-radius: 4px; display: none; font-size: 0.95em; color: #0d47a1; }
+    
+    /* Appreciation & Unlock Message */
+    .appreciation-box { margin-top: 25px; padding: 20px; background-color: #fff3e0; border: 2px solid #ffe0b2; border-radius: 10px; }
+    .unlock-msg { margin-top: 15px; padding: 15px; background-color: #d1c4e9; color: #4527a0; font-weight: bold; border-radius: 8px; display: none; border: 2px solid #b39ddb; }
+    
+    .footer { margin-top: 40px; font-size: 12px; color: #888; border-top: 1px solid #eee; padding-top: 15px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>USS Fractions Quiz</h1>
+    <div class="subtitle">Score 100% to Unlock Next Level! 🔓</div>
+
+    <div id="menu-page" class="active">
+        
+        <div style="margin-bottom: 25px;">
+            <label for="student-name" style="display:block; margin-bottom:10px; font-weight:bold; color:#00796b;">Enter Your Name:</label>
+            <input type="text" id="student-name" class="name-input" placeholder="Type name here..." />
+        </div>
+
+        <p style="margin-bottom: 10px; font-weight: bold;">Select a Level:</p>
+        
+        <button id="btn-easy" class="level-btn unlocked" onclick="startQuiz('easy')">
+            🟢 Easy Level
+        </button>
+        
+        <button id="btn-medium" class="level-btn locked" onclick="startQuiz('medium')">
+            🟡 Medium Level <span class="lock-icon">🔒</span>
+        </button>
+        
+        <button id="btn-hard" class="level-btn locked" onclick="startQuiz('hard')">
+            🔴 Difficult Level <span class="lock-icon">🔒</span>
+        </button>
+        
+        <button onclick="resetProgress()" style="margin-top: 30px; background:none; border:none; color:#999; text-decoration:underline; cursor:pointer; font-size:0.8em;">Reset Game Progress</button>
+    </div>
+
+    <div id="quiz-page">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 id="level-title" style="margin:0; color:#00796b;">Level</h3>
+            <span id="progress" style="font-size: 0.9em; color:#666;">1/20</span>
+        </div>
+        <div style="background:#eee; height:6px; border-radius:3px; overflow:hidden; margin-bottom:20px;">
+            <div id="progress-bar" style="width:5%; background:#009688; height:100%;"></div>
+        </div>
+        
+        <div id="question-text" style="font-size: 1.3em; font-weight: 600; margin-bottom: 20px; line-height: 1.4;">Loading...</div>
+        <div id="options-container"></div>
+        
+        <div id="feedback"></div>
+        <div id="solution-container" class="solution-box">
+            <span style="font-weight:bold; display:block; font-size:0.8em; color:#1565c0;">💡 SOLUTION:</span>
+            <span id="solution-text"></span>
+        </div>
+        
+        <button id="next-btn" class="nav-btn" onclick="nextQuestion()">Next Question ➡</button>
+    </div>
+
+    <div id="result-page">
+        <h2>Quiz Completed!</h2>
+        <div style="font-size: 32px; color: #00796b; font-weight: bold; margin: 10px 0;" id="final-score">0 / 20</div>
+        <p id="performance-msg" style="font-weight: bold; color: #555;"></p>
+        
+        <div id="unlock-notification" class="unlock-msg">
+            🎉 CONGRATULATIONS! <br> You unlocked the next level! 🔓
+        </div>
+
+        <div class="appreciation-box">
+            <div style="font-size: 14px; color: #e65100; text-transform: uppercase; letter-spacing: 1px;">Certificate of Appreciation</div>
+            <p style="margin:10px 0; font-size:16px;">Appreciation for your hard work,</p>
+            <p id="display-student-name" style="font-size: 22px; font-weight: bold; color: #009688; margin: 5px 0; text-transform: uppercase;">STUDENT NAME</p>
+            <hr style="border:0; border-top:1px dashed #ffe0b2; margin:15px 0;">
+            <p style="font-size: 16px; font-weight: bold; color: #bf360c; margin: 5px 0;">Prepared by: NASEER K</p>
+            <p style="margin:0; color: #bf360c;">WOUP SCHOOL MUTTIL</p>
+        </div>
+
+        <button class="level-btn unlocked" style="margin-top: 25px;" onclick="showMenu()">🏠 Back to Menu</button>
+    </div>
+
+    <div class="footer">
+        Interactive Game Mode
+    </div>
+</div>
+
+<script>
+    // --- GAME STATE ---
+    let unlockedLevels = JSON.parse(localStorage.getItem('uss_quiz_progress')) || {
+        easy: true,
+        medium: false,
+        hard: false
+    };
+
+    // Stored student name
+    let currentStudentName = "";
+
+    const quizData = {
+        easy: [
+            {q: "A packet of sugar weighs 2 kg. Weight of 4 such packets?", options: ["6 kg", "8 kg", "4 kg", "2 kg"], a: 1, explanation: "4 times 2 kg is 8 kg (4 × 2 = 8)."},
+            {q: "Calculate: 4 × 1/2", options: ["1", "2", "4", "8"], a: 1, explanation: "Four halves make 2 wholes. 4 × 1/2 = 4/2 = 2."},
+            {q: "What is 1/3 of 6?", options: ["2", "3", "18", "6"], a: 0, explanation: "Divide 6 into 3 equal parts. Each part is 2 (6 ÷ 3 = 2)."},
+            {q: "3 × 1/4 = ?", options: ["3/4", "4/3", "3 1/4", "1"], a: 0, explanation: "3 times a quarter is 3 quarters (3/4)."},
+            {q: "5 strings, each 1/4 m long. Total length?", options: ["1 1/4 m", "1/20 m", "2 m", "1 1/2 m"], a: 0, explanation: "5 × 1/4 = 5/4. Since 4 quarters make 1, this is 1 and 1/4."},
+            {q: "Calculate: 2 × 1/3", options: ["2/3", "3/2", "1", "1/6"], a: 0, explanation: "Adding 1/3 twice gives 2/3."},
+            {q: "Calculate: 3 × 1/3", options: ["1/3", "1", "3", "9"], a: 1, explanation: "3 times 1/3 is 3/3, which equals 1."},
+            {q: "4 × 1/3 as mixed number?", options: ["4/3", "1 1/3", "3 1/4", "4 1/3"], a: 1, explanation: "4 × 1/3 = 4/3. 3 goes into 4 once with remainder 1. So, 1 1/3."},
+            {q: "1/2 of 6 metres is:", options: ["2 m", "3 m", "12 m", "4 m"], a: 1, explanation: "Half of 6 is 3."},
+            {q: "Divide 2m string into 3 equal pieces. One piece?", options: ["3/2 m", "2/3 m", "1 1/2 m", "1/3 m"], a: 1, explanation: "When 2 is divided by 3, we get the fraction 2/3."},
+            {q: "1/3 of 2 written as product:", options: ["1/3 × 2", "3 × 2", "2 ÷ 1/3", "1 × 2/3"], a: 0, explanation: "'Part of a number' means multiplication. So, 1/3 × 2."},
+            {q: "1/4 of 5 is equal to:", options: ["1 1/4", "4/5", "20", "9"], a: 0, explanation: "1/4 × 5 = 5/4 = 1 1/4."},
+            {q: "9 litres milk, 3 children. Each gets?", options: ["2 L", "3 L", "1/3 L", "27 L"], a: 1, explanation: "9 divided by 3 is 3."},
+            {q: "What is 1/4 of 8?", options: ["32", "4", "2", "1/2"], a: 2, explanation: "8 divided by 4 is 2."},
+            {q: "7 × 3/4 as improper fraction?", options: ["21/4", "10/4", "21/28", "3/28"], a: 0, explanation: "Multiply numerator: 7 × 3 = 21. Denominator stays 4. So, 21/4."},
+            {q: "Convert 21/4 to mixed number", options: ["4 1/5", "5 1/4", "5 3/4", "4 3/4"], a: 1, explanation: "4 goes into 21 five times (20). Remainder is 1. So, 5 1/4."},
+            {q: "Weight of 16 blocks (1/4 kg each)?", options: ["2 kg", "4 kg", "8 kg", "16 kg"], a: 1, explanation: "16 × 1/4 = 16 ÷ 4 = 4 kg."},
+            {q: "Area of 5 cm by 3 cm rectangle?", options: ["8 sq cm", "15 sq cm", "16 sq cm", "25 sq cm"], a: 1, explanation: "Area = Length × Breadth = 5 × 3 = 15 sq cm."},
+            {q: "3 times a quarter litre is:", options: ["3/4 Litre", "1 Litre", "4/3 Litre", "3 Litres"], a: 0, explanation: "3 × 1/4 = 3/4 Litre."},
+            {q: "1/2 of 1/2 is:", options: ["1", "1/4", "1/2", "2"], a: 1, explanation: "1/2 × 1/2 = 1/4 (Half of a half is a quarter)."}
+        ],
+        medium: [
+            {q: "3/4 of 8 is calculated as:", options: ["3 × 2 = 6", "8 × 4 = 32", "3 + 4 = 7", "8 ÷ 3"], a: 0, explanation: "1/4 of 8 is 2. Then 3 times that is 6. (3 × 2 = 6)."},
+            {q: "Calculate: 3/4 × 9", options: ["12/9", "27/4", "36/3", "27"], a: 1, explanation: "3 × 9 = 27. The denominator is 4. Result: 27/4."},
+            {q: "35 children, 3/5 girls. How many girls?", options: ["7", "15", "21", "25"], a: 2, explanation: "1/5 of 35 is 7. Then 3 times 7 is 21."},
+            {q: "10 kg rice, 8 bags. Weight of 3 bags?", options: ["1 1/4 kg", "3 3/4 kg", "4 kg", "30 kg"], a: 1, explanation: "One bag = 10/8 = 1 1/4. Three bags = 3 × 1 1/4 = 3 3/4."},
+            {q: "Calculate: 1/3 × 1/2", options: ["1/5", "1/6", "2/5", "2/6"], a: 1, explanation: "Multiply numerators (1×1=1) and denominators (3×2=6). Result: 1/6."},
+            {q: "Calculate: 1/5 × 1/3", options: ["1/8", "1/15", "2/8", "3/5"], a: 1, explanation: "1×1=1 and 5×3=15. Result: 1/15."},
+            {q: "What is 1/2 × 1/4?", options: ["1/6", "1/8", "2/8", "1/2"], a: 1, explanation: "2 × 4 = 8 in denominator. Result: 1/8."},
+            {q: "What is 1/3 × 1/6?", options: ["1/9", "1/18", "2/9", "1/3"], a: 1, explanation: "3 × 6 = 18. Result: 1/18."},
+            {q: "What is 1/5 × 1/8?", options: ["1/13", "1/40", "5/8", "8/5"], a: 1, explanation: "5 × 8 = 40. Result: 1/40."},
+            {q: "What is 1/5 of 2/3?", options: ["2/15", "3/15", "2/8", "1/15"], a: 0, explanation: "1×2=2 and 5×3=15. Result: 2/15."},
+            {q: "Calculate: 4/5 × 2/3", options: ["6/8", "8/15", "12/10", "6/15"], a: 1, explanation: "4×2=8 and 5×3=15. Result: 8/15."},
+            {q: "Calculate: 3/7 of 2/5", options: ["5/12", "6/35", "5/35", "14/15"], a: 1, explanation: "3×2=6 and 7×5=35. Result: 6/35."},
+            {q: "Calculate: 3/5 of 2/7", options: ["6/35", "5/12", "6/12", "5/35"], a: 0, explanation: "3×2=6 and 5×7=35. Result: 6/35."},
+            {q: "4 bottles (1 1/2 L each). Total water?", options: ["4.5 L", "6 L", "5 L", "5.5 L"], a: 1, explanation: "4 × 1 = 4. 4 × 1/2 = 2. Total: 4+2=6 Litres."},
+            {q: "3 bottles (2 1/4 L each). Total water?", options: ["6 1/4 L", "6 3/4 L", "7 L", "8 1/4 L"], a: 1, explanation: "3 × 2 = 6. 3 × 1/4 = 3/4. Total: 6 3/4 Litres."},
+            {q: "Equal to 5 × 3 1/2?", options: ["15 1/2", "17 1/2", "16 1/2", "15 1/5"], a: 1, explanation: "5 × 3 = 15. 5 × 1/2 = 2 1/2. Total: 15 + 2 1/2 = 17 1/2."},
+            {q: "3 1/2 as improper fraction?", options: ["7/2", "6/2", "5/2", "3/2"], a: 0, explanation: "3 × 2 + 1 = 7. Denominator is 2. Result: 7/2."},
+            {q: "2 m rope cut into 5 equal pieces. One piece?", options: ["2/5 m", "5/2 m", "2 1/5 m", "1/5 m"], a: 0, explanation: "2 divided by 5 is 2/5 metres."},
+            {q: "What is 1/5 of 7?", options: ["1 2/5", "1 1/5", "2 1/5", "1 3/5"], a: 0, explanation: "7/5 = 1 with remainder 2. So 1 2/5."},
+            {q: "6 m ribbon cut into 2 equal pieces. One piece?", options: ["2m", "3m", "4m", "1.5m"], a: 1, explanation: "6 ÷ 2 = 3 metres."}
+        ],
+        hard: [
+            {q: "7 metres is how many times 2 metres?", options: ["3 1/2 times", "3 times", "4 times", "2 1/2 times"], a: 0, explanation: "3 times 2 is 6. We need 1 more (which is half of 2). So 3 1/2 times."},
+            {q: "Calculate: 2 1/4 × 5", options: ["10 1/4", "11 1/4", "12 1/4", "10"], a: 1, explanation: "2×5=10. 1/4×5=1 1/4. Total: 10 + 1 1/4 = 11 1/4."},
+            {q: "Convert 2 1/4 to improper fraction", options: ["8/4", "9/4", "7/4", "6/4"], a: 1, explanation: "2×4+1=9. Result: 9/4."},
+            {q: "Calculate: 3 1/2 × 2 1/4", options: ["6 1/8", "7 7/8", "8 1/2", "6 7/8"], a: 1, explanation: "Change to improper: 7/2 × 9/4 = 63/8. 63÷8 is 7 with remainder 7. Result: 7 7/8."},
+            {q: "1.5 m cloth per shirt. For 5 shirts?", options: ["6.5 m", "7.5 m", "8 m", "7 m"], a: 1, explanation: "1.5 × 5 = 7.5 metres."},
+            {q: "1 kg okra is 30 Rs. Price of 2 1/2 kg?", options: ["60 Rs", "70 Rs", "75 Rs", "90 Rs"], a: 2, explanation: "2 kg = 60 Rs. 1/2 kg = 15 Rs. Total = 75 Rs."},
+            {q: "Walk 2 1/2 km in 1 hr. In 1 1/2 hrs?", options: ["3 3/4 km", "3 km", "4 km", "4 1/2 km"], a: 0, explanation: "2.5 × 1.5 = 3.75 km (which is 3 3/4)."},
+            {q: "Roni has 36 stamps. Sahira has 2 1/2 times. Sahira has?", options: ["72", "90", "80", "100"], a: 1, explanation: "36 × 2 = 72. Half of 36 = 18. Total = 72 + 18 = 90."},
+            {q: "Joji works 4 1/2 hrs/day. In 6 days?", options: ["24", "27", "26", "28"], a: 1, explanation: "4 × 6 = 24. Half of 6 = 3. Total = 27 hours."},
+            {q: "Calculate: 4 × 5 1/3", options: ["20 1/3", "21 1/3", "22 1/3", "20 4/3"], a: 1, explanation: "4×5=20. 4×1/3=4/3=1 1/3. Total: 20 + 1 1/3 = 21 1/3."},
+            {q: "Calculate: 1 1/2 × 2/3", options: ["1", "2", "3/2", "4/3"], a: 0, explanation: "Improper: 3/2 × 2/3 = 6/6 = 1."},
+            {q: "Calculate: 2 1/2 × 5 1/2", options: ["10 1/4", "13 3/4", "12 1/2", "11 1/4"], a: 1, explanation: "5/2 × 11/2 = 55/4. 55÷4 = 13 with remainder 3. Result: 13 3/4."},
+            {q: "Area of 5 cm by 1 1/2 cm rectangle?", options: ["6 1/2 sq cm", "7 1/2 sq cm", "8 sq cm", "5 1/2 sq cm"], a: 1, explanation: "5 × 1.5 = 7.5 (7 1/2)."},
+            {q: "Small rectangles in 5 1/2 by 3 1/3 grid?", options: ["110", "100", "15", "50"], a: 0, explanation: "11 halves × 10 thirds = 110 small rectangles."},
+            {q: "Area of square of side 1 1/2 m?", options: ["2 1/4 sq m", "3 sq m", "1 1/4 sq m", "2 1/2 sq m"], a: 0, explanation: "1.5 × 1.5 = 2.25 (2 1/4)."},
+            {q: "Perimeter of square is 14 m. Side length?", options: ["3 m", "3 1/2 m", "4 m", "3 1/4 m"], a: 1, explanation: "14 divided by 4 = 3.5 (3 1/2)."},
+            {q: "Area of square from previous question?", options: ["12 1/4 sq m", "9 1/4 sq m", "10 1/2 sq m", "12 sq m"], a: 0, explanation: "3.5 × 3.5 = 12.25 (12 1/4)."},
+            {q: "Calculate: 4 1/3 × 5", options: ["20 1/3", "21 2/3", "21 1/3", "20 5/3"], a: 1, explanation: "4×5=20. 1/3×5=5/3=1 2/3. Total: 21 2/3."},
+            {q: "Calculate: 2/5 × 2 1/2", options: ["1", "2", "4/5", "1 1/5"], a: 0, explanation: "2/5 × 5/2 = 10/10 = 1."},
+            {q: "Vessel fills 3 bottles, bottle fills 4 cups. Cup is?", options: ["1/3", "1/4", "1/7", "1/12"], a: 3, explanation: "3 bottles × 4 cups = 12 cups. So 1 cup is 1/12."}
+        ]
+    };
+
+    let currentQuestions = [];
+    let currentLevel = '';
+    let currentIdx = 0;
+    let score = 0;
+
+    function initMenu() {
+        updateButtonState('medium');
+        updateButtonState('hard');
+    }
+
+    function updateButtonState(level) {
+        const btn = document.getElementById(`btn-${level}`);
+        if(unlockedLevels[level]) {
+            btn.classList.remove('locked');
+            btn.classList.add('unlocked');
+            btn.innerHTML = (level === 'medium' ? '🟡 Medium Level' : '🔴 Difficult Level');
+            btn.disabled = false;
+        } else {
+            btn.classList.add('locked');
+            btn.classList.remove('unlocked');
+            btn.innerHTML = (level === 'medium' ? '🟡 Medium Level <span class="lock-icon">🔒</span>' : '🔴 Difficult Level <span class="lock-icon">🔒</span>');
+            btn.disabled = true;
+        }
+    }
+
+    function startQuiz(level) {
+        if(!unlockedLevels[level]) return;
+
+        // CHECK NAME
+        const nameInput = document.getElementById('student-name');
+        if(nameInput.value.trim() === "") {
+            alert("Please enter your name first!");
+            nameInput.focus();
+            return;
+        }
+        currentStudentName = nameInput.value.trim();
+
+        currentQuestions = quizData[level];
+        currentLevel = level;
+        currentIdx = 0;
+        score = 0;
+        
+        document.getElementById('level-title').innerText = level.charAt(0).toUpperCase() + level.slice(1) + " Level";
+        document.querySelectorAll('.container > div').forEach(div => div.classList.remove('active'));
+        document.getElementById('quiz-page').classList.add('active');
+        
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = currentQuestions[currentIdx];
+        document.getElementById('progress').innerText = `${currentIdx + 1}/${currentQuestions.length}`;
+        document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / currentQuestions.length) * 100}%`;
+        document.getElementById('question-text').innerText = q.q;
+        
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('solution-container').style.display = "none";
+        document.getElementById('next-btn').style.display = "none";
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx, btn, q.a, q.explanation);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIdx, btn, correctIdx, solution) {
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        const feedback = document.getElementById('feedback');
+        document.getElementById('solution-text').innerText = solution;
+        document.getElementById('solution-container').style.display = "block";
+        
+        if(selectedIdx === correctIdx) {
+            btn.classList.add('correct');
+            feedback.innerText = "✅ Correct!";
+            feedback.style.color = "#1b5e20";
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            allBtns[correctIdx].classList.add('correct');
+            feedback.innerText = "❌ Wrong Answer";
+            feedback.style.color = "#b71c1c";
+        }
+        
+        document.getElementById('next-btn').style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if(currentIdx < currentQuestions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.querySelectorAll('.container > div').forEach(div => div.classList.remove('active'));
+        document.getElementById('result-page').classList.add('active');
+        
+        const total = currentQuestions.length;
+        document.getElementById('final-score').innerText = `${score} / ${total}`;
+        document.getElementById('display-student-name').innerText = currentStudentName;
+        document.getElementById('unlock-notification').style.display = 'none';
+
+        let msg = "";
+        
+        // UNLOCK LOGIC
+        if (score === total) {
+            msg = "🏆 PERFECT SCORE! You are a Math Master!";
+            if (currentLevel === 'easy') {
+                unlockedLevels.medium = true;
+                localStorage.setItem('uss_quiz_progress', JSON.stringify(unlockedLevels));
+                document.getElementById('unlock-notification').style.display = 'block';
+            } else if (currentLevel === 'medium') {
+                unlockedLevels.hard = true;
+                localStorage.setItem('uss_quiz_progress', JSON.stringify(unlockedLevels));
+                document.getElementById('unlock-notification').style.display = 'block';
+            }
+        } else {
+            msg = "Keep practicing! You need 100% (20/20) to unlock the next level.";
+        }
+        
+        document.getElementById('performance-msg').innerText = msg;
+    }
+
+    function showMenu() {
+        initMenu(); // Refresh lock icons
+        document.querySelectorAll('.container > div').forEach(div => div.classList.remove('active'));
+        document.getElementById('menu-page').classList.add('active');
+    }
+    
+    function resetProgress() {
+        if(confirm("Are you sure you want to reset your progress? This will lock Medium and Difficult levels again.")) {
+            localStorage.removeItem('uss_quiz_progress');
+            unlockedLevels = { easy: true, medium: false, hard: false };
+            initMenu();
+            alert("Progress reset!");
+        }
+    }
+
+    // Init on load
+    initMenu();
+</script>
+
+</body>
+</html>
+[cite_start]``` [cite: 1-549]
